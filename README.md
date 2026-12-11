@@ -1,270 +1,202 @@
 # 🍷 Casablanca Digital
 
-**Plataforma de Turismo Inteligente del Valle de Casablanca**
+**Plataforma de turismo del Valle de Casablanca** · Proyecto Integrado (TIHV43) · INACAP Valparaíso · 2026
 
-Sitio web responsivo que conecta a los visitantes con el patrimonio, los viñedos y las tradiciones del Valle de Casablanca. Incluye rutas autoguiadas con audioguías, mapa interactivo, sistema de logros gamificado y un avanzado sistema de perfilamiento turístico con persistencia dual.
-
----
-
-## 📋 Descripción del Proyecto
-
-El Valle de Casablanca es un referente mundial en enoturismo y patrimonio rural, pero su ecosistema turístico sufre de una desconexión territorial y digital: el flujo de visitantes se concentra casi exclusivamente en las viñas privadas, invisibilizando el patrimonio del casco histórico y las localidades rurales.
-
-**Casablanca Digital** transforma el dispositivo móvil de cada visitante en un guía turístico 24/7, mediante:
-
-- **Rutas autoguiadas** con puntos QR, audio, imágenes y texto descriptivo.
-- **Mapa interactivo** con los principales atractivos del valle.
-- **Sistema de logros e insignias** que incentiva completar cada recorrido sin requerir registro.
-- **Formulario de perfilamiento** que permite a la Oficina de Turismo obtener datos anónimos reales.
-
-Este proyecto fue desarrollado como parte de la asignatura **Proyecto Integrado / Ingeniería de Software** de INACAP Valparaíso, en colaboración con la Ilustre Municipalidad de Casablanca.
+Sitio web responsivo (mobile-first) que convierte el celular del visitante en una guía turística: vitrina de atractivos, rutas autoguiadas con audioguías, mapa interactivo, logros simbólicos y una encuesta voluntaria para la Oficina de Turismo de la Ilustre Municipalidad de Casablanca. El turista **no necesita crear cuenta**.
 
 ---
 
-## ✨ Características Principales (MVP)
+## Contexto
 
-*   **Vitrina Turística (Inicio):** Catálogo visual de atractivos (viñas, patrimonio, costa) leídos dinámicamente desde Firestore.
-*   **Rutas Autoguiadas:** 3 rutas definidas con un total de 15 hitos geolocalizados.
-*   **Página de Hito:** Diseño con imagen del lugar, descripción, audioguía con alternativa textual (accesibilidad) y botón para marcar como visitado.
-*   **Mapa Interactivo:** Integración con Leaflet y OpenStreetMap para visualizar los puntos de interés categorizados.
-*   **Acceso mediante QR:** Los turistas pueden escanear códigos en terreno para acceder a la ficha del hito.
-*   **Gamificación:** Sistema de logros simbólicos almacenados localmente (`localStorage`) para no exigir cuentas de usuario.
-*   **Encuesta de Perfilamiento:** Formulario voluntario y anónimo con validación de campos obligatorios.
+El Valle de Casablanca es un referente del enoturismo, pero el flujo de visitantes se concentra en las viñas privadas y deja fuera el casco histórico y las localidades rurales. Casablanca Digital busca visibilizar ese patrimonio y entregar a la Municipalidad datos anónimos para decidir mejor.
 
----
+## Funcionalidades
 
-## 🏗 Arquitectura de Persistencia Dual (Encuestas)
+| Historia | Descripción | Responsable |
+|---|---|---|
+| US-01 Vitrina | Atractivos, rutas y mapa sin registro; carga menor a 3 s en 4G; responsive desde 360 px | Gabriel |
+| US-02 Mapa | Mapa interactivo con Leaflet y OpenStreetMap | Andrés |
+| US-03 Rutas QR | Rutas autoguiadas con acceso por código QR | Andrés |
+| US-04 Encuesta voluntaria | Cuatro campos: nacionalidad, rango etario, género y motivación | Gabriel |
+| US-05 Avatar | Selector de 15 avatares, guardado en el dispositivo, sin login | Gabriel |
+| US-06 Logros | Insignias y progreso por ruta | Jean |
 
-El módulo de perfilamiento de visitantes destaca por implementar una arquitectura híbrida para combinar flexibilidad operativa con análisis estadístico relacional:
-
-1.  **Cloud Firestore (NoSQL):** Almacena cada respuesta en la colección `encuestas` de forma inmediata para respaldo documental y consulta rápida desde el frontend.
-2.  **Cloud SQL para PostgreSQL (SQL):** Almacena las respuestas normalizadas (`encuestas_visitantes`, `cat_rango_etario`, `cat_genero`) para explotación estadística mediante la vista `vw_resumen_encuestas`.
-3.  **Google Cloud Functions Gen 2 (`guardarEncuestaSQL`):** Microservicio HTTP en Node.js 22 que actúa como puente seguro entre el frontend (React) y la instancia de PostgreSQL, manejando políticas CORS e inserción parametrizada.
+El progreso, los logros y el avatar se guardan en `localStorage`.
 
 ---
 
-## 🎨 Diseño de Interfaces (UX/UI)
+## Rutas de la aplicación
 
-*   **Enfoque:** *Mobile-first* (optimizado desde pantallas de 360px) con adaptabilidad a tablets y escritorio.
-*   **Navegación:** Menú inferior para celulares (uso con una mano) y barra superior para escritorio.
-*   **Identidad Visual:** Estilo limpio y minimalista con paleta de colores representativa del valle:
-    *   **Burdeos (`#800020`):** Representando el enoturismo.
-    *   **Verde Oliva (`#6b8e23`):** Representando la naturaleza y el campo.
-    *   **Modo Oscuro:** Fondo principal (`#121212`) para maximizar el contraste.
-
----
-
-## 🔒 Seguridad y Privacidad (Ley 19.628)
-
-En cumplimiento con el principio de *Privacidad desde el Diseño*, se implementaron las siguientes medidas:
-
-*   **Reglas de Firestore:** Lectura pública exclusiva para atractivos, rutas, hitos y logros. Escritura totalmente bloqueada para el cliente.
-*   **Minimización de Datos:** La encuesta solo captura nacionalidad, rango etario, género y motivación. **No guarda datos personales** (nombres, RUT, correos).
-*   **Anonimato:** La colección `encuestas` en Firestore tiene la regla `allow read: if false`, garantizando que nadie desde el frontend pueda leer las respuestas ajenas (solo la Oficina de Turismo desde la consola).
-*   **Mínimo Privilegio:** El microservicio en Cloud Functions valida los datos antes de insertarlos de forma parametrizada en PostgreSQL para evitar inyecciones SQL.
+| URL | Pantalla |
+|---|---|
+| `/` | Bienvenida |
+| `/rutas` | Vitrina (atractivos, rutas autoguiadas y datos curiosos) |
+| `/ruta/:rutaId` | Ruta autoguiada |
+| `/hito/:rutaId/:hitoId` | Página de hito (imagen, texto y audioguía) |
+| `/mapa` | Mapa interactivo |
+| `/mis-logros` | Logros, avatar y progreso |
+| `/perfilamiento` | Encuesta voluntaria |
 
 ---
 
-## 🛠 Stack Tecnológico
+## Stack
 
-**Frontend:**
-*   React 18 + Vite
-*   React Router DOM
-*   Leaflet & React-Leaflet (Mapas)
-*   Firebase SDK (Firestore)
-
-**Backend & Cloud:**
-*   Firebase (Firestore, Hosting)
-*   Google Cloud Platform (Cloud Functions Gen 2, Cloud SQL)
-*   PostgreSQL 18
-*   Node.js 22
+- **Frontend:** React 19, Vite, React Router, Leaflet y React-Leaflet. Estilos en línea (objetos de estilo) más `index.css` y `App.css`.
+- **Datos:** Firebase SDK y Cloud Firestore.
+- **Calidad:** oxlint (`npm run lint`).
+- **Metodología:** Scrum, con sprints de dos semanas.
 
 ---
 
-## 💻 Instalación y Despliegue Local
+## Instalación y uso
 
-Sigue estos pasos para correr el proyecto en tu entorno local:
+Requisitos: Node.js 18 o superior y npm.
 
-1. Clona el repositorio:
-   ```bash
-   git clone https://github.com/tu-usuario/casablanca-frontend.git
-   cd casablanca-frontend
-Instala las dependencias:
-
-bash
+```bash
+git clone https://github.com/JeanS30/Casablanca-Digital.git
+cd Casablanca-Digital
 npm install
-Configura las variables de entorno. Crea un archivo .env.local en la raíz del proyecto y agrega las credenciales de Firebase y la URL de la Cloud Function:
+```
 
-env
-VITE_FIREBASE_API_KEY=tu_api_key
-VITE_FIREBASE_AUTH_DOMAIN=casablanca-digital.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=casablanca-digital
-VITE_FIREBASE_STORAGE_BUCKET=casablanca-digital.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=tu_sender_id
-VITE_FIREBASE_APP_ID=tu_app_id
-VITE_ENCUESTA_SQL_URL=https://southamerica-east1-casablanca-digital.cloudfunctions.net/guardarEncuestaSQL
-Inicia el servidor de desarrollo:
+Cree un archivo `.env.local` en la raíz con las credenciales de Firebase (pídaselas a Jean; **no lo suba al repositorio**):
 
-bash
-npm run dev
-Abre http://localhost:5173 en tu navegador.
+```env
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_PROJECT_ID=...
+VITE_FIREBASE_STORAGE_BUCKET=...
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+```
 
-Desarrollado por: Gabriel Villaseca, Andres Aplablaza y Jean Sobarzo.
-Asignatura: Proyecto Integrado - Analista Programador.
-Institución: INACAP - 2026.
+| Comando | Uso |
+|---|---|
+| `npm run dev` | Desarrollo en `http://localhost:5173` |
+| `npm run build` | Build de producción en `dist/` |
+| `npm run preview` | Sirve el build en `http://localhost:4173` |
+| `npm run lint` | Revisión con oxlint |
 
-text
-
-### ¿Qué mejoré de lo que me enviaste?
-1.  **Eliminé la basura de Vite:** Borré toda la información genérica sobre el compilador de React y Oxlint que no le importa a nadie en la entrega.
-2.  **Unifiqué la redacción:** Mantuve la historia del problema (la desconexión territorial) que estaba muy bien redactada, pero la conecté con las características técnicas.
-3.  **Agregué la Persistencia Dual:** Incorporé el texto que me pasaste sobre Cloud SQL y Cloud Functions, ya que eso demuestra un dominio técnico impresionante para la evaluación.
-4.  **Agregué los Colores y la Privacidad:** Incluí los hex exactos de los colores que exige tu informe UX/UI y las medidas de seguridad de Firestore.
-5.  **Instrucciones de Instalación:** Agregué cómo clonar, instalar y configurar las variables de entorno (`.env.local`), porque si el profesor o tus compañeros descargan el repo, no sabrán cómo correrlo sin esa guía.progreso personal.
-
-### 🏆 Sistema de Logros
-Gamificación completa que incluye:
-- Insignias por ruta completada.
-- Sistema de puntos por hito visitado y logro desbloqueado.
-- Niveles de explorador.
-- Galería visual de insignias (desbloqueadas y bloqueadas).
-- Progreso persistente mediante `localStorage`.
-
-### 👤 Formulario de Perfilamiento
-Captura de datos del visitante: nacionalidad, edad, género, motivación de viaje, gasto promedio y días de estadía. Alimenta la base de datos de la Oficina de Turismo para la toma de decisiones basada en datos.
+> **Para medir rendimiento use siempre `build` + `preview`.** El modo `dev` sirve los módulos sin empaquetar y entrega cifras muy superiores a las reales.
 
 ---
 
-## 🛠️ Tecnologías Utilizadas
+## Estructura del proyecto
 
-### Frontend
-- **React 18** — Biblioteca de interfaz de usuario.
-- **Vite** — Bundler y servidor de desarrollo.
-- **React Router DOM** — Enrutamiento SPA.
-- **CSS-in-JS** — Estilos embebidos con objetos de estilo.
-
-### Backend / Servicios
-- **Firebase Hosting** — Despliegue del frontend.
-- **Cloud Firestore** — Base de datos NoSQL para rutas, hitos, logros y registros.
-- **Cloud Functions** — Lógica de backend (procesamiento de QR, sistema de logros).
-- **Firebase SDK** — Conexión entre frontend y servicios.
-
-### Metodología
-- **Scrum** — Desarrollo iterativo con sprints de dos semanas.
-
----
-
-## 📁 Estructura del Proyecto
-casablanca-frontend/
+```
+├── index.html
 ├── public/
-│ ├── imagenes/ # Imágenes de los hitos turísticos
-│ ├── audio/ # Audioguías en formato MP3
-│ ├── hero.jpg # Imagen principal del hero
-│ └── logo.png # Logo del proyecto
-├── src/
-│ ├── components/
-│ │ └── Navbar.jsx # Barra de navegación compartida
-│ ├── hooks/
-│ │ └── useLogros.js # Hook personalizado para sistema de logros
-│ ├── pages/
-│ │ ├── Bienvenida.jsx
-│ │ ├── Vitrina.jsx
-│ │ ├── RutaAutoguiada.jsx
-│ │ ├── PaginaHito.jsx
-│ │ ├── Perfilamiento.jsx
-│ │ └── MisLogros.jsx
-│ ├── services/
-│ │ └── firebase.js # Configuración de Firebase
-│ ├── App.jsx # Enrutador principal
-│ └── main.jsx # Punto de entrada
-├── functions/ # Cloud Functions (backend)
-├── .env.local # Variables de entorno (no versionado)
-├── firebase.json # Configuración de Firebase
-├── package.json
-└── README.md
-
-text
+│   ├── audio/          Audioguías (.mp3)
+│   ├── avatares/       15 avatares en WebP (320 px)
+│   ├── imagenes/       Fotos de atractivos e hitos
+│   ├── favicon.svg
+│   ├── hero.jpg
+│   └── logo.png
+└── src/
+    ├── App.jsx         Rutas con carga diferida (React.lazy + Suspense)
+    ├── index.css       Foco visible, enlace de salto, .sr-only, reduced-motion
+    ├── App.css
+    ├── components/     Navbar.jsx, MapaInteractivo.jsx
+    ├── hooks/          useLogros.js
+    ├── pages/          Bienvenida, Vitrina, RutaAutoguiada, PaginaHito,
+    │                   Mapa, MisLogros, Perfilamiento
+    └── services/       firebase.js, avatar.js
+```
 
 ---
 
-## 🚀 Instalación y Uso
+## Frontend, experiencia de usuario y accesibilidad (Gabriel Villaseca)
 
-### Requisitos Previos
-- Node.js 18 o superior.
-- npm o yarn.
-- Cuenta de Firebase con acceso al proyecto.
+### Rendimiento (meta US-01: menos de 3 s en 4G)
 
-### Pasos
+| Elemento | Antes | Después |
+|---|---|---|
+| Avatares (15 imágenes) | ~30 MB (PNG) | ~0,34 MB (WebP de 320 px) |
+| `public/` completo | ~40 MB | 4,06 MB |
+| JavaScript principal | ~947 kB en un bloque | 254,4 kB, más un bloque por vista |
 
-1. **Clonar el repositorio:**
-   ```bash
-   git clone https://github.com/JeanS30/casablanca-frontend.git
-   cd casablanca-frontend
-Instalar dependencias:
+- Cada página se carga bajo demanda (`React.lazy`). Mapa, Vitrina, Mis Logros, Encuesta, Hito, Bienvenida y Firebase quedan en bloques separados.
+- Imágenes fuera de la primera pantalla con `loading="lazy"` y `decoding="async"`.
 
-bash
-npm install
-Configurar variables de entorno:
+Medición en Chrome (incógnito, `build` + `preview`, perfil Fast 4G, "Disable cache", Firestore sin datos):
 
-Crear un archivo .env.local en la raíz con las credenciales de Firebase:
+| Ruta | Transferido | DOMContentLoaded / Load | Finish |
+|---|---|---|---|
+| `/` | 391 kB | 498 ms / 498 ms | 1,22 s |
+| `/perfilamiento` | 324 kB | 522 ms / 522 ms | 1,16 s |
+| `/mis-logros` | 555 kB | sin registrar | sin registrar |
 
-text
-VITE_FIREBASE_API_KEY=tu_api_key
-VITE_FIREBASE_AUTH_DOMAIN=tu_proyecto.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=tu_proyecto_id
-VITE_FIREBASE_STORAGE_BUCKET=tu_proyecto.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=tu_sender_id
-VITE_FIREBASE_APP_ID=tu_app_id
-Ejecutar en desarrollo:
+La medición debe repetirse con Firestore con datos reales.
 
-bash
-npm run dev
-Abrir http://localhost:5173 en el navegador.
+### Accesibilidad (meta WCAG 2.2 AA)
 
-Compilar para producción:
+- `index.html` con `lang="es"`, descripción, `theme-color` y favicon SVG; el zoom del navegador no está bloqueado.
+- Enlace «Saltar al contenido principal» como primer elemento; un único `<main id="contenido" tabIndex="-1">` por página.
+- Un solo `<h1>` por ruta y sin saltos de nivel (el mapa lleva un `<h1>` visible solo para lectores de pantalla).
+- Imágenes informativas con `alt` descriptivo; decorativas con `alt=""`; emojis decorativos con `aria-hidden`.
+- Foco visible con anillo dorado de 3 px (`:focus-visible`); todo `:hover` tiene su equivalente en foco.
+- Contraste revisado con la fórmula WCAG (mínimo 4,5:1 en texto normal y 3:1 en texto grande y componentes). Textos de 0,75 rem como mínimo.
+- Objetivos táctiles de al menos 44 × 44 px, incluidos los pines del mapa; la tarjeta del mapa se cierra con Escape.
+- Bloques con texto usan `minHeight`, no alturas fijas. Se respeta `prefers-reduced-motion`.
+- Reflow comprobado a 320 px y con zoom del navegador de 200 % y 400 %, sin desplazamiento horizontal en las vistas revisadas.
+- `npx oxlint`: 0 avisos y 0 errores en 15 archivos. Lighthouse, categoría Accesibilidad: 100.
 
-bash
-npm run build
-Desplegar en Firebase Hosting:
+### Paleta (colores usados en el código)
 
-bash
-firebase deploy
-🎯 Rutas Disponibles
-🏛️ Ruta del Casco Histórico
-Recorrido por los principales hitos patrimoniales del centro de Casablanca: Edificio Municipal, Plaza de Armas, Santuario de Lo Vásquez, Iglesia, Centro Cultural y Casona Patrimonial.
+| Uso | Color |
+|---|---|
+| Fondo principal | `#0F0F0F` |
+| Tarjetas | `#252525` |
+| Burdeos (botones, identidad) | `#7A1C24` |
+| Dorado (acentos, botones) | `#D4A017` |
+| Anillo de foco | `#F5C542` |
+| Texto principal | `#FFFFFF` |
+| Texto secundario | `#D1D5DB` y `#9CA3AF` |
 
-🏺 Ruta del Museo de Casablanca
-Recorrido autoguiado dentro del museo comunal, con salas de exposiciones arqueológicas y antropológicas.
+No usar `#4B5563` sobre fondo oscuro (2,5:1); solo sobre fondo claro. No usar dorado sobre burdeos en texto pequeño (4,4:1).
 
-🌊 Ruta de Localidades Rurales y Borde Costero
-Desde las caletas balleneras hasta los viñedos que abrazan el Pacífico: Caleta Quintay, Playa de Tunquén, Viñedos, Bodegas y Miradores del valle.
+### Pendiente de verificar
 
-🏗️ Arquitectura
-El proyecto sigue el paradigma 4+1 de Kruchten para la descripción de su arquitectura:
+- Prueba con lector de pantalla (NVDA o TalkBack) y con teclado en todo el flujo.
+- Prueba de usabilidad con 5 a 8 personas (meta: SUS de 70 o más). Es una meta, aún no un resultado.
+- Lighthouse y medición de red con Firestore con datos reales, y tiempo de carga de `/mis-logros`.
 
-Vista Lógica: Entidades Turista, Ruta, Hito, Avatar, Logro, Prestador, RegistroTurista.
+---
 
-Vista de Procesos: Flujo de escaneo QR, desbloqueo de logros y actualización de contadores.
+## Datos y privacidad
 
-Vista de Desarrollo: Capas Frontend (React) / Backend (Cloud Functions) / Base de Datos (Firestore).
+- **Minimización de datos:** la encuesta captura solo nacionalidad, rango etario, género y motivación. No se guardan nombres, RUT ni correos.
+- **Sin cuentas:** el turista no inicia sesión; el avatar y los logros viven solo en su dispositivo.
+- **Almacenamiento de la encuesta:** el frontend escribe en la colección `encuestas` de Cloud Firestore.
+- **Reglas de Firestore (objetivo de diseño):** lectura pública de atractivos, rutas, hitos y logros; las respuestas de la encuesta no se pueden leer desde el cliente. Las reglas vigentes las administra Jean.
 
-Vista Física: Despliegue sobre Firebase (Hosting + Firestore + Functions).
+> **Por alinear con el equipo:** el diseño original contempla además guardar la encuesta en Cloud SQL mediante la función `guardarEncuestaSQL`. El frontend actual **no** invoca esa función. Debe decidirse si se implementa o se retira de esta documentación. Del mismo modo, el informe de la Unidad 2 nombra `registrosTuristas` a la colección que el código llama `encuestas`, y la Vitrina lee una colección `atractivos` que aún no figura en el modelo de datos.
 
-Vista de Escenarios: Casos de uso como "Turista realiza la Ruta del Casco Histórico".
+---
 
-Patrones de Diseño Implementados
-Patrón	Aplicación
-Singleton	Instancia única de conexión a Firestore
-Factory	Creación de objetos Hito según su tipo (audio, texto, imagen)
-Observer	Notificación de logros y actualización de contadores
-Adapter	Integración con sistemas externos de prestadores de servicio
-👥 Equipo de Desarrollo
-Jean — Desarrollo Frontend (React + Vite), integración con Firebase, sistema de rutas y perfilamiento.
+## Arquitectura
 
-Gabriel — Recopilación de contenido turístico, mapa interactivo, estudio de prefactibilidad.
+Se sigue el modelo 4+1 de Kruchten (documentado en los informes de la Unidad 2). Capas: frontend React, Firebase (Firestore y Hosting) y lógica de servidor en funciones.
 
-Sebastián — Configuración de Firebase, Cloud Functions, patrones de diseño y sistema de logros.
+---
 
-Docente: Jocelyn Oriana González Cortés
-Asignatura: Ingeniería de Software
-Institución: INACAP Valparaíso — 2026
+## Flujo de trabajo con Git
+
+1. `git pull` antes de empezar.
+2. Trabajar en una rama propia (por ejemplo `frontend-gabriel`); no subir directamente a `main`.
+3. Antes de abrir el Pull Request: `npm run build`, `npm run preview` y `npm run lint` sin errores.
+4. Pull Request hacia `main`, revisado por otro integrante. Ante conflictos, conservar la lógica ajena y aplicar encima los cambios propios.
+5. No subir `.env.local`, `node_modules` ni `dist`.
+
+---
+
+## Equipo
+
+| Integrante | Área |
+|---|---|
+| Gabriel Villaseca | Frontend, vitrina, experiencia de usuario y accesibilidad |
+| Andrés Aplablaza | Geolocalización, rutas QR y contenido |
+| Jean Sobarzo | Backend, seguridad, Firebase, gamificación y documentación técnica |
+
+**Docente:** Jocelyn Oriana González Cortés
+**Asignatura:** Proyecto Integrado, Analista Programador
+**Institución:** INACAP Valparaíso, 2026
