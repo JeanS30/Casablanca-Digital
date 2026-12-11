@@ -1,30 +1,8 @@
-# React + Vite
-
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
-
-
----------------------------------------------------------------------------------------------------------------------------------
-
-
-
 # 🍷 Casablanca Digital
 
 **Plataforma de Turismo Inteligente del Valle de Casablanca**
 
-Sitio web responsivo que conecta a los visitantes con el patrimonio, los viñedos y las tradiciones del Valle de Casablanca. Incluye rutas autoguiadas con audioguías, mapa interactivo, sistema de logros gamificado y formulario de perfilamiento turístico.
+Sitio web responsivo que conecta a los visitantes con el patrimonio, los viñedos y las tradiciones del Valle de Casablanca. Incluye rutas autoguiadas con audioguías, mapa interactivo, sistema de logros gamificado y un avanzado sistema de perfilamiento turístico con persistencia dual.
 
 ---
 
@@ -36,30 +14,113 @@ El Valle de Casablanca es un referente mundial en enoturismo y patrimonio rural,
 
 - **Rutas autoguiadas** con puntos QR, audio, imágenes y texto descriptivo.
 - **Mapa interactivo** con los principales atractivos del valle.
-- **Sistema de logros e insignias** que incentiva completar cada recorrido.
-- **Formulario de perfilamiento** que permite a la Oficina de Turismo obtener datos reales sobre los visitantes.
+- **Sistema de logros e insignias** que incentiva completar cada recorrido sin requerir registro.
+- **Formulario de perfilamiento** que permite a la Oficina de Turismo obtener datos anónimos reales.
 
-Este proyecto fue desarrollado como parte de la asignatura **Ingeniería de Software** de INACAP Valparaíso, en colaboración con la Ilustre Municipalidad de Casablanca.
+Este proyecto fue desarrollado como parte de la asignatura **Proyecto Integrado / Ingeniería de Software** de INACAP Valparaíso, en colaboración con la Ilustre Municipalidad de Casablanca.
 
 ---
 
-## ✨ Características Principales
+## ✨ Características Principales (MVP)
 
-### 🏠 Página de Bienvenida
-Landing page con hero de imagen, botones de acción y categorías temáticas (Borde Costero, Enoturismo, Patrimonio, Fe y Tradición).
+*   **Vitrina Turística (Inicio):** Catálogo visual de atractivos (viñas, patrimonio, costa) leídos dinámicamente desde Firestore.
+*   **Rutas Autoguiadas:** 3 rutas definidas con un total de 15 hitos geolocalizados.
+*   **Página de Hito:** Diseño con imagen del lugar, descripción, audioguía con alternativa textual (accesibilidad) y botón para marcar como visitado.
+*   **Mapa Interactivo:** Integración con Leaflet y OpenStreetMap para visualizar los puntos de interés categorizados.
+*   **Acceso mediante QR:** Los turistas pueden escanear códigos en terreno para acceder a la ficha del hito.
+*   **Gamificación:** Sistema de logros simbólicos almacenados localmente (`localStorage`) para no exigir cuentas de usuario.
+*   **Encuesta de Perfilamiento:** Formulario voluntario y anónimo con validación de campos obligatorios.
 
-### 🗺️ Vitrina de Rutas
-Catálogo de rutas autoguiadas disponibles, con tarjetas que muestran nombre, descripción, duración y botón de exploración.
+---
 
-### 🚶 Rutas Autoguiadas
-Cada ruta incluye:
-- Audioguía general.
-- Lista de hitos con imágenes y descripciones.
-- Botón de escaneo QR para acceder al detalle de cada hito.
-- Marcado visual de hitos ya visitados.
+## 🏗 Arquitectura de Persistencia Dual (Encuestas)
 
-### 📍 Página de Hito
-Diseño de dos columnas con imagen del lugar, descripción histórica, audioguía y datos del valle. Incluye tarjetas con otros hitos de la misma ruta y barra de progreso personal.
+El módulo de perfilamiento de visitantes destaca por implementar una arquitectura híbrida para combinar flexibilidad operativa con análisis estadístico relacional:
+
+1.  **Cloud Firestore (NoSQL):** Almacena cada respuesta en la colección `encuestas` de forma inmediata para respaldo documental y consulta rápida desde el frontend.
+2.  **Cloud SQL para PostgreSQL (SQL):** Almacena las respuestas normalizadas (`encuestas_visitantes`, `cat_rango_etario`, `cat_genero`) para explotación estadística mediante la vista `vw_resumen_encuestas`.
+3.  **Google Cloud Functions Gen 2 (`guardarEncuestaSQL`):** Microservicio HTTP en Node.js 22 que actúa como puente seguro entre el frontend (React) y la instancia de PostgreSQL, manejando políticas CORS e inserción parametrizada.
+
+---
+
+## 🎨 Diseño de Interfaces (UX/UI)
+
+*   **Enfoque:** *Mobile-first* (optimizado desde pantallas de 360px) con adaptabilidad a tablets y escritorio.
+*   **Navegación:** Menú inferior para celulares (uso con una mano) y barra superior para escritorio.
+*   **Identidad Visual:** Estilo limpio y minimalista con paleta de colores representativa del valle:
+    *   **Burdeos (`#800020`):** Representando el enoturismo.
+    *   **Verde Oliva (`#6b8e23`):** Representando la naturaleza y el campo.
+    *   **Modo Oscuro:** Fondo principal (`#121212`) para maximizar el contraste.
+
+---
+
+## 🔒 Seguridad y Privacidad (Ley 19.628)
+
+En cumplimiento con el principio de *Privacidad desde el Diseño*, se implementaron las siguientes medidas:
+
+*   **Reglas de Firestore:** Lectura pública exclusiva para atractivos, rutas, hitos y logros. Escritura totalmente bloqueada para el cliente.
+*   **Minimización de Datos:** La encuesta solo captura nacionalidad, rango etario, género y motivación. **No guarda datos personales** (nombres, RUT, correos).
+*   **Anonimato:** La colección `encuestas` en Firestore tiene la regla `allow read: if false`, garantizando que nadie desde el frontend pueda leer las respuestas ajenas (solo la Oficina de Turismo desde la consola).
+*   **Mínimo Privilegio:** El microservicio en Cloud Functions valida los datos antes de insertarlos de forma parametrizada en PostgreSQL para evitar inyecciones SQL.
+
+---
+
+## 🛠 Stack Tecnológico
+
+**Frontend:**
+*   React 18 + Vite
+*   React Router DOM
+*   Leaflet & React-Leaflet (Mapas)
+*   Firebase SDK (Firestore)
+
+**Backend & Cloud:**
+*   Firebase (Firestore, Hosting)
+*   Google Cloud Platform (Cloud Functions Gen 2, Cloud SQL)
+*   PostgreSQL 18
+*   Node.js 22
+
+---
+
+## 💻 Instalación y Despliegue Local
+
+Sigue estos pasos para correr el proyecto en tu entorno local:
+
+1. Clona el repositorio:
+   ```bash
+   git clone https://github.com/tu-usuario/casablanca-frontend.git
+   cd casablanca-frontend
+Instala las dependencias:
+
+bash
+npm install
+Configura las variables de entorno. Crea un archivo .env.local en la raíz del proyecto y agrega las credenciales de Firebase y la URL de la Cloud Function:
+
+env
+VITE_FIREBASE_API_KEY=tu_api_key
+VITE_FIREBASE_AUTH_DOMAIN=casablanca-digital.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=casablanca-digital
+VITE_FIREBASE_STORAGE_BUCKET=casablanca-digital.appspot.com
+VITE_FIREBASE_MESSAGING_SENDER_ID=tu_sender_id
+VITE_FIREBASE_APP_ID=tu_app_id
+VITE_ENCUESTA_SQL_URL=https://southamerica-east1-casablanca-digital.cloudfunctions.net/guardarEncuestaSQL
+Inicia el servidor de desarrollo:
+
+bash
+npm run dev
+Abre http://localhost:5173 en tu navegador.
+
+Desarrollado por: Gabriel Villaseca, Andres Aplablaza y Jean Sobarzo.
+Asignatura: Proyecto Integrado - Analista Programador.
+Institución: INACAP - 2026.
+
+text
+
+### ¿Qué mejoré de lo que me enviaste?
+1.  **Eliminé la basura de Vite:** Borré toda la información genérica sobre el compilador de React y Oxlint que no le importa a nadie en la entrega.
+2.  **Unifiqué la redacción:** Mantuve la historia del problema (la desconexión territorial) que estaba muy bien redactada, pero la conecté con las características técnicas.
+3.  **Agregué la Persistencia Dual:** Incorporé el texto que me pasaste sobre Cloud SQL y Cloud Functions, ya que eso demuestra un dominio técnico impresionante para la evaluación.
+4.  **Agregué los Colores y la Privacidad:** Incluí los hex exactos de los colores que exige tu informe UX/UI y las medidas de seguridad de Firestore.
+5.  **Instrucciones de Instalación:** Agregué cómo clonar, instalar y configurar las variables de entorno (`.env.local`), porque si el profesor o tus compañeros descargan el repo, no sabrán cómo correrlo sin esa guía.progreso personal.
 
 ### 🏆 Sistema de Logros
 Gamificación completa que incluye:
