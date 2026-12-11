@@ -2,17 +2,20 @@
 import { useState } from 'react';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import L from 'leaflet';
-import { Link } from 'react-router-dom';
 
 const crearPin = (categoria) => {
   const estilos = {
     patrimonio: { bg: '#6b1d28', icono: '🏛️' },
     enoturismo: { bg: '#7a1c24', icono: '🍷' },
     naturaleza: { bg: '#4f6d2f', icono: '🌿' },
-    costa: { bg: '#1d4e6b', icono: '🌊' }
+    costa: { bg: '#1d4e6b', icono: '🌊' },
+    iglesia: { bg: '#4a3b32', icono: '⛪' },
+    caleta: { bg: '#1b7a8c', icono: '🐟' }
   };
 
-  const { bg, icono } = estilos[categoria] || estilos.patrimonio;
+  // Si no hay categoría o no coincide, usa un ícono gris genérico
+  const catLimpia = categoria ? categoria.toLowerCase() : 'default';
+  const { bg, icono } = estilos[catLimpia] || { bg: '#555555', icono: '📍' };
 
   return L.divIcon({
     className: 'pin-personalizado',
@@ -37,41 +40,17 @@ const crearPin = (categoria) => {
   });
 };
 
-const HITOS_DEMO = [
-  {
-    id: 'parroquia-santa-barbara',
-    rutaId: 'casco-historico',
-    nombre: 'Parroquia Santa Bárbara',
-    descripcion: 'Iglesia histórica de 1680 con altar de mármol en el centro de Casablanca.',
-    categoria: 'patrimonio',
-    lat: -33.3198,
-    lng: -71.4075,
-    imagen: '/hero.jpg'
-  },
-  {
-    id: 'plaza-de-armas',
-    rutaId: 'casco-historico',
-    nombre: 'Plaza de Armas de Casablanca',
-    descripcion: 'Punto de encuentro histórico rodeado de arquitectura patrimonial.',
-    categoria: 'naturaleza',
-    lat: -33.3206,
-    lng: -71.4083,
-    imagen: '/hero.jpg'
-  },
-  {
-    id: 'vina-casas-del-bosque',
-    rutaId: 'localidades-rurales',
-    nombre: 'Viña Casas del Bosque',
-    descripcion: 'Viña boutique en la zona más fría del valle, ideal para enoturismo.',
-    categoria: 'enoturismo',
-    lat: -33.3045,
-    lng: -71.4342,
-    imagen: '/hero.jpg'
-  }
-];
-
-const MapaInteractivo = ({ hitos = HITOS_DEMO, altura = 'calc(100vh - 74px)' }) => {
+const MapaInteractivo = ({ hitos = [], altura = 'calc(100vh - 74px)', onVerHito }) => {
   const [hitoSeleccionado, setHitoSeleccionado] = useState(null);
+
+  // Si aún no cargan los datos de Firebase
+  if (!hitos || hitos.length === 0) {
+    return (
+      <div style={{ height: altura, display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: '#1a1a1a', color: '#fff' }}>
+        <p>Cargando hitos desde Firebase...</p>
+      </div>
+    );
+  }
 
   return (
     <div style={{ position: 'relative', width: '100%', height: altura }}>
@@ -97,14 +76,14 @@ const MapaInteractivo = ({ hitos = HITOS_DEMO, altura = 'calc(100vh - 74px)' }) 
           Explora el mapa
         </h2>
         <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: '#555' }}>
-          Toca un pin para ver el detalle y acceder al hito
+          Toca un pin para ver el detalle del hito
         </p>
       </div>
 
       {/* Mapa Leaflet */}
       <MapContainer
         center={[-33.3198, -71.4075]}
-        zoom={13}
+        zoom={12}
         style={{ width: '100%', height: '100%' }}
         zoomControl={false}
       >
@@ -113,19 +92,24 @@ const MapaInteractivo = ({ hitos = HITOS_DEMO, altura = 'calc(100vh - 74px)' }) 
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {hitos.map((hito) => (
-          <Marker
-            key={hito.id}
-            position={[hito.lat, hito.lng]}
-            icon={crearPin(hito.categoria)}
-            eventHandlers={{
-              click: () => setHitoSeleccionado(hito)
-            }}
-          />
-        ))}
+        {hitos.map((hito) => {
+          // Validación para que no falle si falta una coordenada
+          if (isNaN(hito.lat) || isNaN(hito.lng)) return null;
+
+          return (
+            <Marker
+              key={hito.id}
+              position={[hito.lat, hito.lng]}
+              icon={crearPin(hito.categoria)}
+              eventHandlers={{
+                click: () => setHitoSeleccionado(hito)
+              }}
+            />
+          );
+        })}
       </MapContainer>
 
-      {/* Tarjeta flotante inferior */}
+      {/* Tarjeta flotante inferior (Detalle del Hito) */}
       {hitoSeleccionado && (
         <div
           style={{
@@ -161,17 +145,31 @@ const MapaInteractivo = ({ hitos = HITOS_DEMO, altura = 'calc(100vh - 74px)' }) 
           </button>
 
           <div style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', marginBottom: '1rem' }}>
-            <img
-              src={hitoSeleccionado.imagen || '/hero.jpg'}
-              alt={hitoSeleccionado.nombre}
+            {/* Si no hay imagen en Firebase, muestra un cuadro gris con texto */}
+            <div
               style={{
                 width: '68px',
                 height: '68px',
                 borderRadius: '10px',
-                objectFit: 'cover',
-                flexShrink: 0
+                backgroundColor: '#eee',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                overflow: 'hidden'
               }}
-            />
+            >
+              {hitoSeleccionado.imagen ? (
+                <img
+                  src={hitoSeleccionado.imagen}
+                  alt={hitoSeleccionado.nombre}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : (
+                <span style={{ fontSize: '10px', color: '#888', textAlign: 'center' }}>Sin foto</span>
+              )}
+            </div>
+            
             <div>
               <h3 style={{ margin: '0 0 4px', fontSize: '1rem', fontWeight: 'bold' }}>
                 {hitoSeleccionado.nombre}
@@ -182,8 +180,15 @@ const MapaInteractivo = ({ hitos = HITOS_DEMO, altura = 'calc(100vh - 74px)' }) 
             </div>
           </div>
 
-          <Link
-            to={`/hito/${hitoSeleccionado.rutaId}/${hitoSeleccionado.id}`}
+          {/* Botón que reemplaza al Link para no usar URLs */}
+          <button
+            onClick={() => {
+              if (onVerHito) {
+                onVerHito(hitoSeleccionado);
+              } else {
+                alert("Falta conectar la función para ver el detalle");
+              }
+            }}
             style={{
               display: 'block',
               width: '100%',
@@ -191,14 +196,15 @@ const MapaInteractivo = ({ hitos = HITOS_DEMO, altura = 'calc(100vh - 74px)' }) 
               padding: '0.8rem',
               backgroundColor: '#6b1d28',
               color: '#ffffff',
-              textDecoration: 'none',
+              border: 'none',
+              cursor: 'pointer',
               borderRadius: '10px',
               fontWeight: 'bold',
               fontSize: '0.95rem'
             }}
           >
-            Ir al Hito
-          </Link>
+            Ver detalle del Hito
+          </button>
         </div>
       )}
     </div>

@@ -38,14 +38,34 @@ const Perfilamiento = () => {
 
     setEnviando(true);
     try {
-      // Mantiene la colección 'encuestas' y campos exactos de tus reglas de Firestore
-      await addDoc(collection(db, 'encuestas'), {
+      const payload = {
         nacionalidad: formData.nacionalidad.trim(),
         rangoEtario: formData.rangoEtario,
         genero: formData.genero,
-        motivacion: formData.motivacion.trim(),
+        motivacion: formData.motivacion.trim()
+      };
+
+      // 1. Registro en base de datos NoSQL (Cloud Firestore)
+      await addDoc(collection(db, 'encuestas'), {
+        ...payload,
         fecha: new Date()
       });
+
+      // 2. Registro en base de datos relacional (Cloud SQL PostgreSQL vía Cloud Function)
+      const sqlEndpoint = import.meta.env.VITE_ENCUESTA_SQL_URL;
+      if (sqlEndpoint) {
+        const responseSql = await fetch(sqlEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!responseSql.ok) {
+          const errData = await responseSql.json().catch(() => ({}));
+          throw new Error(errData.error || 'No se pudo registrar en PostgreSQL.');
+        }
+      }
+
       setEnviado(true);
     } catch (error) {
       console.error('Error al guardar el perfil:', error);
