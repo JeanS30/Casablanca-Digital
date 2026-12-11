@@ -11,6 +11,12 @@ const IMAGENES_RESPALDO_ATRACTIVO = {
   'vina-casas-del-bosque': '/imagenes/vinedos-casablanca.jpg'
 };
 
+const IMAGENES_RUTAS = {
+  'casco-historico': '/imagenes/casco-historico.jpg',
+  'localidades-rurales': '/imagenes/rurales-costero.jpg', 
+  'museo-casablanca': '/imagenes/museo-casablanca.jpg'
+};
+
 const DURACION_POR_DEFECTO = {
   'casco-historico': '45 min aprox.',
   'localidades-rurales': '1 h 30 min aprox.',
@@ -75,6 +81,11 @@ const Vitrina = () => {
       return '/imagenes/plaza-de-armas.jpg';
     }
     return '/hero.jpg';
+  };
+
+  const obtenerImagenRuta = (ruta) => {
+    if (ruta.imagenUrl) return ruta.imagenUrl;
+    return IMAGENES_RUTAS[ruta.id] || '/hero.jpg';
   };
 
   const atractivosFiltrados = atractivos.filter((atractivo) => {
@@ -341,14 +352,21 @@ const Vitrina = () => {
                 style={{
                   border: '1px solid #2e2e2e',
                   borderRadius: '12px',
-                  padding: '1.5rem',
                   backgroundColor: '#1a1a1a',
                   display: 'flex',
                   flexDirection: 'column',
-                  justifyContent: 'space-between'
+                  overflow: 'hidden'
                 }}
               >
-                <div>
+                {/* Imagen de la Ruta */}
+                <img
+                  src={obtenerImagenRuta(ruta)}
+                  alt={ruta.nombre || 'Ruta de Casablanca'}
+                  style={{ width: '100%', height: '180px', objectFit: 'cover', display: 'block' }}
+                />
+
+                {/* Contenido de la Ruta */}
+                <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
                   <p
                     style={{
                       color: '#d4a017',
@@ -363,32 +381,46 @@ const Vitrina = () => {
                   <h3 style={{ fontSize: '1.25rem', marginTop: 0, marginBottom: '0.75rem', color: '#ffffff' }}>
                     {ruta.nombre || 'Ruta sin nombre'}
                   </h3>
-                  <p style={{ color: '#d1d5db', lineHeight: '1.6', fontSize: '0.95rem', marginBottom: '1rem' }}>
+                  
+                  {/* Texto limitado a 4 líneas */}
+                  <p style={{ 
+                    color: '#d1d5db', 
+                    lineHeight: '1.6', 
+                    fontSize: '0.95rem', 
+                    marginBottom: '1rem',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 4,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                    flexGrow: 1
+                  }}>
                     {ruta.descripcion || 'Sin descripción disponible.'}
                   </p>
+
                   <p style={{ color: '#9ca3af', fontSize: '0.88rem', marginBottom: '1.5rem' }}>
                     ⏱️ <strong style={{ color: '#e5e7eb' }}>Duración:</strong> {duracionTexto}
                   </p>
-                </div>
 
-                <Link
-                  to={`/ruta/${ruta.id}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minHeight: '44px',
-                    padding: '0.75rem 1rem',
-                    backgroundColor: '#7a1c24',
-                    color: '#ffffff',
-                    textDecoration: 'none',
-                    borderRadius: '8px',
-                    fontWeight: 'bold',
-                    border: '1px solid #96242e'
-                  }}
-                >
-                  Explorar Ruta →
-                </Link>
+                  <Link
+                    to={`/ruta/${ruta.id}`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      minHeight: '44px',
+                      padding: '0.75rem 1rem',
+                      backgroundColor: '#7a1c24',
+                      color: '#ffffff',
+                      textDecoration: 'none',
+                      borderRadius: '8px',
+                      fontWeight: 'bold',
+                      border: '1px solid #96242e',
+                      marginTop: 'auto'
+                    }}
+                  >
+                    Explorar Ruta →
+                  </Link>
+                </div>
               </div>
             );
           })}

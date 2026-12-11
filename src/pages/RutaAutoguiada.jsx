@@ -1,6 +1,6 @@
 // src/pages/RutaAutoguiada.jsx
 import { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { doc, getDoc, getDocs, collection, query, where } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import Navbar from '../components/Navbar';
@@ -8,393 +8,233 @@ import { getLogrosDesbloqueados } from '../hooks/useLogros';
 
 const RutaAutoguiada = () => {
   const { rutaId } = useParams();
-  const navigate = useNavigate();
-  const [rutaInfo, setRutaInfo] = useState(null);
+  const [ruta, setRuta] = useState(null);
   const [hitos, setHitos] = useState([]);
   const [cargando, setCargando] = useState(true);
-  const [estadoLogros, setEstadoLogros] = useState(getLogrosDesbloqueados());
-  const [mostrarTranscripcionRuta, setMostrarTranscripcionRuta] = useState(false);
+  const [error, setError] = useState(null);
+  
+  // Estados para el reproductor de audio
+  const [leyendo, setLeyendo] = useState(false);
 
   useEffect(() => {
-    const obtenerDatos = async () => {
+    const cargarRutaYHitos = async () => {
       try {
-        const rutaDoc = await getDoc(doc(db, 'rutas', rutaId));
-        if (rutaDoc.exists()) {
-          setRutaInfo({ id: rutaDoc.id, ...rutaDoc.data() });
+        setCargando(true);
+        setError(null);
+
+        // 1. Cargar datos de la ruta
+        const rutaRef = doc(db, 'rutas', rutaId);
+        const rutaSnap = await getDoc(rutaRef);
+
+        if (!rutaSnap.exists()) {
+          throw new Error("La ruta no existe.");
         }
+        
+        const dataRuta = { id: rutaSnap.id, ...rutaSnap.data() };
+        setRuta(dataRuta);
 
-        const hitosRef = collection(db, 'hitos');
-        const q = query(hitosRef, where('rutaId', '==', rutaId));
+        // 2. Cargar los hitos de esta ruta
+        const q = query(collection(db, 'hitos'), where("rutaId", "==", rutaId));
         const querySnapshot = await getDocs(q);
-        const hitosData = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        const hitosData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        
+        // Ordenar los hitos por un campo 'orden' si lo tienes, si no, por nombre
         hitosData.sort((a, b) => (a.orden || 0) - (b.orden || 0));
-
+        
         setHitos(hitosData);
-      } catch (error) {
-        console.error('Error al cargar la ruta:', error);
+
+      } catch (err) {
+        console.error("Error al cargar la ruta:", err);
+        setError(err.message);
       } finally {
         setCargando(false);
       }
     };
-    obtenerDatos();
+
+    cargarRutaYHitos();
   }, [rutaId]);
 
-  useEffect(() => {
-    const refrescar = () => setEstadoLogros(getLogrosDesbloqueados());
-    window.addEventListener('focus', refrescar);
-    return () => window.removeEventListener('focus', refrescar);
-  }, []);
+  // Función para leer en voz alta la introducción de la ruta
+  const leerIntroduccion = () => {
+    if (leyendo) {
+      window.speechSynthesis.cancel();
+      setLeyendo(false);
+      return;
+    }
 
-  const handleEscanearQR = (hito) => {
-    navigate(`/hito/${rutaId}/${hito.id}`);
+    const textoALeer = `Bienvenido a la ${ruta.nombre}. ${ruta.descripcion}. En esta ruta encontrarás ${hitos.length} hitos. ¡Disfruta tu recorrido!`;
+    
+    const utterance = new SpeechSynthesisUtterance(textoALeer);
+    utterance.lang = 'es-CL';
+    utterance.rate = 0.9;
+    utterance.onend = () => setLeyendo(false);
+
+    window.speechSynthesis.speak(utterance);
+    setLeyendo(true);
   };
 
   if (cargando) {
     return (
-      <div style={pageStyle}>
+      <div style={{ minHeight: '100vh', backgroundColor: '#121212', color: '#fff' }}>
         <Navbar />
-        <p style={{ padding: '2rem', textAlign: 'center', color: '#d1d5db' }}>Cargando ruta...</p>
+        <p style={{ padding: '2rem', textAlign: 'center' }}>Cargando ruta...</p>
       </div>
     );
   }
 
-  if (!rutaInfo) {
+  if (error || !ruta) {
     return (
-      <div style={pageStyle}>
+      <div style={{ minHeight: '100vh', backgroundColor: '#121212', color: '#fff', textAlign: 'center', paddingTop: '4rem' }}>
         <Navbar />
-        <div style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
-          <p style={{ color: '#fca5a5', marginBottom: '1.5rem' }}>Ruta no encontrada.</p>
-          <Link to="/rutas" style={btnVolver}>← Volver a la vitrina</Link>
-        </div>
+        <h1 style={{ color: '#ff4d4d' }}>⚠️ Ruta no encontrada</h1>
+        <Link to="/vitrina" style={{ color: '#b8860b' }}>← Volver a la vitrina</Link>
       </div>
     );
   }
-
-  const transcripcionRuta =
-    rutaInfo.transcripcion ||
-    rutaInfo.textoAudio ||
-    `Transcripción de la audioguía: Bienvenido a ${rutaInfo.nombre}. ${rutaInfo.descripcion || ''}`;
 
   return (
-    <div style={pageStyle}>
+    <div style={{ minHeight: '100vh', backgroundColor: '#121212', color: '#fff', fontFamily: 'Arial, sans-serif' }}>
       <Navbar />
 
-      <main style={{ padding: 'clamp(1rem, 4vw, 2rem)', maxWidth: '960px', margin: '0 auto', width: '100%' }}>
-        {/* TARJETA DE CABECERA DE LA RUTA */}
-        <section
-          style={{
-            backgroundColor: '#1a1a1a',
-            border: '1px solid #2e2e2e',
-            borderLeft: '4px solid #7a1c24',
-            borderRadius: '12px',
-            padding: 'clamp(1.25rem, 4vw, 2.25rem)',
-            marginTop: '1rem',
-            marginBottom: '2.5rem',
-            textAlign: 'center'
-          }}
-        >
-          <p
-            style={{
-              color: '#d4a017',
-              letterSpacing: '2px',
-              fontSize: '0.78rem',
-              fontWeight: 'bold',
-              marginBottom: '0.75rem',
-              textTransform: 'uppercase'
-            }}
-          >
-            Ruta Autoguiada
+      <div style={{ maxWidth: '800px', margin: '0 auto', padding: '2rem 1rem' }}>
+        
+        {/* --- ENCABEZADO ENRIQUECIDO --- */}
+        <div style={{ 
+          backgroundColor: '#1a1a1a', 
+          border: '1px solid #333', 
+          borderRadius: '12px', 
+          padding: '2rem', 
+          marginBottom: '2rem',
+          textAlign: 'center'
+        }}>
+          <p style={{ color: '#d4a017', fontSize: '0.8rem', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '0.5rem' }}>
+            RUTA AUTOGUIADA
+          </p>
+          <h1 style={{ fontSize: '2rem', margin: '0 0 1rem 0', color: '#fff' }}>{ruta.nombre}</h1>
+          <p style={{ color: '#ccc', fontSize: '1rem', lineHeight: '1.6', marginBottom: '1.5rem' }}>
+            {ruta.descripcion}
           </p>
 
-          <h1
-            style={{
-              fontSize: 'clamp(1.5rem, 3.5vw, 2.1rem)',
-              lineHeight: '1.25',
-              margin: '0 auto 1rem auto',
-              fontWeight: '700',
-              color: '#ffffff',
-              maxWidth: '750px'
-            }}
-          >
-            {rutaInfo.nombre}
-          </h1>
-
-          <p
-            style={{
-              color: '#d1d5db',
-              lineHeight: '1.65',
-              fontSize: '1rem',
-              margin: '0 auto 1.5rem auto',
-              maxWidth: '750px'
-            }}
-          >
-            {rutaInfo.descripcion}
-          </p>
-
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              gap: '0.75rem',
-              flexWrap: 'wrap',
-              marginBottom: rutaInfo.audioRuta ? '1.75rem' : 0
-            }}
-          >
-            <span style={chipMeta}>
-              ⏱️ {rutaInfo.duracion || rutaInfo.duracionEstimada || 'Duración por confirmar'}
-            </span>
-            <span style={chipMeta}>📍 {hitos.length} hitos</span>
+          {/* Nuevos datos útiles para el turista */}
+          <div style={{ 
+            display: 'flex', 
+            justifyContent: 'center', 
+            gap: '1.5rem', 
+            flexWrap: 'wrap',
+            marginBottom: '1.5rem',
+            color: '#9ca3af',
+            fontSize: '0.9rem'
+          }}>
+            <span>⏱️ Duración: {ruta.duracion || '45 min aprox.'}</span>
+            <span>📍 {hitos.length} hitos</span>
+            <span>🚶 Apto para caminar</span>
           </div>
 
-          {/* AUDIOGUÍA + ALTERNATIVA TEXTUAL (WCAG 2.2 AA) */}
-          {rutaInfo.audioRuta && (
-            <div
-              style={{
-                padding: '1rem 1.25rem',
-                backgroundColor: '#222222',
-                border: '1px solid #3a3a3a',
-                borderRadius: '10px',
-                textAlign: 'left'
+          {/* Reproductor de Audio General de la Ruta */}
+          <div style={{ 
+            backgroundColor: '#252525', 
+            borderRadius: '8px', 
+            padding: '1.25rem',
+            border: '1px solid #444'
+          }}>
+            <p style={{ margin: '0 0 0.75rem 0', fontWeight: 'bold', color: '#fff', fontSize: '0.95rem' }}>
+              🎧 Audio de Bienvenida a la Ruta
+            </p>
+            <p style={{ margin: '0 0 1rem 0', color: '#aaa', fontSize: '0.85rem', lineHeight: '1.4' }}>
+              Escucha una breve introducción sobre lo que encontrarás en este recorrido antes de comenzar.
+            </p>
+            <button 
+              onClick={leerIntroduccion}
+              style={{ 
+                backgroundColor: leyendo ? '#7a1c24' : '#d4a017', 
+                color: leyendo ? '#fff' : '#111', 
+                border: 'none', 
+                padding: '0.6rem 1.5rem', 
+                borderRadius: '8px', 
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                margin: '0 auto'
               }}
             >
-              <p
-                style={{
-                  fontWeight: 'bold',
-                  marginBottom: '0.75rem',
-                  color: '#9acd32',
-                  fontSize: '0.92rem',
-                  letterSpacing: '0.5px',
-                  textAlign: 'center'
-                }}
-              >
-                🎧 Audioguía de la ruta
-              </p>
+              {leyendo ? '⏹️ Detener Audio' : '▶️ Escuchar Introducción'}
+            </button>
+          </div>
+        </div>
 
-              <audio controls src={rutaInfo.audioRuta} style={{ width: '100%', borderRadius: '8px' }}>
-                Tu navegador no soporta el elemento de audio.
-              </audio>
-
-              <div style={{ marginTop: '0.85rem', textAlign: 'center' }}>
-                <button
-                  type="button"
-                  onClick={() => setMostrarTranscripcionRuta(!mostrarTranscripcionRuta)}
-                  aria-expanded={mostrarTranscripcionRuta}
-                  style={{
-                    minHeight: '44px',
-                    padding: '0.5rem 1rem',
-                    backgroundColor: 'transparent',
-                    color: '#d4a017',
-                    border: '1px solid #d4a017',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontSize: '0.88rem',
-                    fontWeight: '600'
-                  }}
-                >
-                  {mostrarTranscripcionRuta ? '▲ Ocultar transcripción' : '📄 Ver transcripción textual'}
-                </button>
-              </div>
-
-              {mostrarTranscripcionRuta && (
-                <div
-                  style={{
-                    marginTop: '1rem',
-                    padding: '1rem',
-                    backgroundColor: '#161616',
-                    borderLeft: '3px solid #9acd32',
-                    borderRadius: '6px',
-                    color: '#e5e7eb',
-                    fontSize: '0.92rem',
-                    lineHeight: '1.65'
-                  }}
-                >
-                  {transcripcionRuta}
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* LISTADO DE HITOS */}
-        <h2 style={{ marginTop: '2rem', marginBottom: '1.25rem', textAlign: 'center', color: '#9acd32' }}>
+        {/* --- LISTA DE HITOS --- */}
+        <h2 style={{ color: '#d4a017', textAlign: 'center', fontSize: '1.5rem', marginBottom: '1.5rem' }}>
           Hitos de la ruta
         </h2>
 
-        {hitos.length === 0 ? (
-          <p style={{ textAlign: 'center', color: '#9ca3af' }}>No hay hitos registrados para esta ruta todavía.</p>
-        ) : (
-          <ol style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-            {hitos.map((hito, index) => {
-              const visitado = estadoLogros.hitosVisitados.includes(`${rutaId}/${hito.id}`);
-              const tituloHito = hito.nombre || hito.titulo || `Parada ${index + 1}`;
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {hitos.map((hito, index) => (
+            <div 
+              key={hito.id}
+              style={{ 
+                backgroundColor: '#1a1a1a', 
+                border: '1px solid #333', 
+                borderRadius: '10px', 
+                padding: '1.5rem',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                textAlign: 'center',
+                position: 'relative'
+              }}
+            >
+              {/* Etiqueta de número de hito */}
+              <span style={{ 
+                position: 'absolute', 
+                top: '15px', 
+                left: '15px', 
+                backgroundColor: '#333', 
+                color: '#d4a017', 
+                fontSize: '0.75rem', 
+                fontWeight: 'bold',
+                padding: '0.2rem 0.6rem',
+                borderRadius: '12px'
+              }}>
+                Hito {index + 1} de {hitos.length}
+              </span>
 
-              return (
-                <li
-                  key={hito.id}
-                  style={{
-                    border: visitado ? '1px solid #6b8e23' : '1px solid #333',
-                    padding: 'clamp(1.25rem, 3vw, 1.75rem)',
-                    marginBottom: '1.25rem',
-                    borderRadius: '10px',
-                    backgroundColor: visitado ? '#182114' : '#1a1a1a',
-                    textAlign: 'center',
-                    position: 'relative'
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      marginBottom: '0.75rem',
-                      gap: '0.5rem',
-                      flexWrap: 'wrap'
-                    }}
-                  >
-                    <span
-                      style={{
-                        backgroundColor: '#262626',
-                        color: '#d4a017',
-                        fontSize: '0.75rem',
-                        fontWeight: 'bold',
-                        padding: '0.25rem 0.7rem',
-                        borderRadius: '12px',
-                        border: '1px solid #3f3f46'
-                      }}
-                    >
-                      Parada {hito.orden || index + 1} de {hitos.length}
-                    </span>
+              <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.2rem', color: '#fff', marginTop: '1rem' }}>
+                {hito.nombre}
+              </h3>
+              <p style={{ color: '#ccc', fontSize: '0.9rem', marginBottom: '1rem', maxWidth: '600px' }}>
+                {hito.descripcion}
+              </p>
 
-                    {visitado && (
-                      <span
-                        style={{
-                          backgroundColor: '#4f6d2f',
-                          color: '#ffffff',
-                          fontSize: '0.75rem',
-                          fontWeight: 'bold',
-                          letterSpacing: '0.5px',
-                          padding: '0.25rem 0.7rem',
-                          borderRadius: '12px'
-                        }}
-                      >
-                        ✓ VISITADO
-                      </span>
-                    )}
-                  </div>
+              <Link 
+                to={`/hito/${rutaId}/${hito.id}`}
+                style={{ 
+                  backgroundColor: '#6b8e23', 
+                  color: '#fff', 
+                  textDecoration: 'none', 
+                  padding: '0.6rem 2rem', 
+                  borderRadius: '8px', 
+                  fontWeight: 'bold',
+                  fontSize: '0.9rem',
+                  display: 'inline-block'
+                }}
+              >
+                Escuchar en el lugar →
+              </Link>
+            </div>
+          ))}
+        </div>
 
-                  <h3 style={{ margin: '0.25rem 0 0.5rem', color: '#ffffff', fontSize: '1.2rem' }}>
-                    {tituloHito}
-                  </h3>
-                  <p style={{ color: '#d1d5db', lineHeight: '1.6', marginBottom: '1rem' }}>
-                    {hito.descripcion || hito.contenidoTexto}
-                  </p>
-
-                  {hito.contenidoImagenUrl && (
-                    <img
-                      src={hito.contenidoImagenUrl}
-                      alt={tituloHito}
-                      style={{
-                        maxWidth: '100%',
-                        height: 'auto',
-                        borderRadius: '8px',
-                        margin: '1rem auto',
-                        display: 'block'
-                      }}
-                    />
-                  )}
-
-                  {hito.contenidoAudioUrl && (
-                    <div style={{ margin: '1rem 0', textAlign: 'left' }}>
-                      <audio controls src={hito.contenidoAudioUrl} style={{ width: '100%' }}>
-                        Tu navegador no soporta el elemento de audio.
-                      </audio>
-                      {hito.transcripcion && (
-                        <details style={{ marginTop: '0.5rem', color: '#d1d5db', fontSize: '0.88rem' }}>
-                          <summary style={{ cursor: 'pointer', color: '#d4a017', fontWeight: '600' }}>
-                            Ver transcripción del hito
-                          </summary>
-                          <p style={{ marginTop: '0.5rem', lineHeight: '1.55' }}>{hito.transcripcion}</p>
-                        </details>
-                      )}
-                    </div>
-                  )}
-
-                  <button
-                    onClick={() => handleEscanearQR(hito)}
-                    style={{
-                      minHeight: '44px',
-                      padding: '0.65rem 1.4rem',
-                      backgroundColor: visitado ? '#3f3f46' : '#4f6d2f',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      cursor: 'pointer',
-                      marginTop: '0.5rem',
-                      fontWeight: 'bold',
-                      fontSize: '0.95rem'
-                    }}
-                  >
-                    {visitado ? '✓ Ver ficha del hito' : '📷 Escanear QR'}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            marginTop: '2.5rem',
-            marginBottom: '2rem',
-            paddingTop: '1.5rem',
-            borderTop: '1px solid #2e2e2e'
-          }}
-        >
-          <Link to="/rutas" style={btnVolver}>
-            ← Volver a la vitrina
+        <div style={{ textAlign: 'center', marginTop: '3rem' }}>
+          <Link to="/vitrina" style={{ color: '#b8860b', textDecoration: 'none', fontWeight: 'bold' }}>
+            ← Volver a todas las rutas
           </Link>
         </div>
-      </main>
+
+      </div>
     </div>
   );
-};
-
-const pageStyle = {
-  fontFamily: 'system-ui, "Segoe UI", Roboto, Arial, sans-serif',
-  color: '#ffffff',
-  backgroundColor: '#0f0f0f',
-  minHeight: '100vh',
-  display: 'flex',
-  flexDirection: 'column'
-};
-
-const chipMeta = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '0.4rem',
-  padding: '0.35rem 0.85rem',
-  backgroundColor: '#252525',
-  border: '1px solid #444',
-  borderRadius: '20px',
-  color: '#e5e7eb',
-  fontSize: '0.9rem'
-};
-
-const btnVolver = {
-  minHeight: '44px',
-  padding: '0.75rem 2rem',
-  backgroundColor: '#1a1a1a',
-  border: '1px solid #444',
-  color: '#ffffff',
-  textDecoration: 'none',
-  borderRadius: '8px',
-  fontSize: '0.95rem',
-  fontWeight: 'bold',
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '0.5rem'
 };
 
 export default RutaAutoguiada;

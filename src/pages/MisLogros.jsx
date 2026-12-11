@@ -7,11 +7,13 @@ import Navbar from '../components/Navbar';
 import { getLogrosDesbloqueados } from '../hooks/useLogros';
 import { AVATARES, getAvatarActual, guardarAvatar } from '../services/avatar';
 
+// --- CORRECCIÓN AQUÍ: Asegúrate de que estos nombres coincidan con tus archivos en /public/imagenes/ ---
 const IMAGENES_RUTA = {
-  'casco-historico': '/imagenes/plaza-de-armas.jpg',
-  'museo-casablanca': '/imagenes/museo-casablanca.jpg',
-  'localidades-rurales': '/imagenes/vinedos-casablanca.jpg'
+  'casco-historico': '/imagenes/casco-historico.jpg', 
+  'localidades-rurales': '/imagenes/rurales-costero.jpg', 
+  'museo-casablanca': '/imagenes/museo-casablanca.jpg'
 };
+// -----------------------------------------------------------------------------------------------------
 
 const PUNTOS_POR_HITO = 10;
 const PUNTOS_POR_LOGRO = 100;
@@ -385,6 +387,7 @@ const MisLogros = () => {
               const totalRuta = hitosPorRuta[ruta.id] || 0;
               const visitadosRuta = estado.hitosVisitados.filter((h) => h.startsWith(`${ruta.id}/`)).length;
               const completada = ruta.logroId && estado.logros.includes(ruta.logroId);
+              // Usamos la imagen de Firebase, o la local de respaldo
               const imagen = ruta.imagenRuta || IMAGENES_RUTA[ruta.id] || '/hero.jpg';
 
               return (

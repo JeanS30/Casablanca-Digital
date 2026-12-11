@@ -20,7 +20,6 @@ const PaginaHito = () => {
         setCargando(true);
         setError(null);
 
-        // 1. Leer el hito específico desde la colección 'hitos'
         const hitoRef = doc(db, 'hitos', hitoId);
         const hitoSnap = await getDoc(hitoRef);
 
@@ -31,16 +30,17 @@ const PaginaHito = () => {
         const dataHito = { id: hitoSnap.id, ...hitoSnap.data() };
         setHito(dataHito);
 
-        // 2. Verificar si ya estaba visitado (usando localStorage)
+        // --- PARA DEBUG: Mira la consola del navegador (F12) ---
+        console.log("DATOS RECIBIDOS DE FIREBASE:", dataHito);
+        // -------------------------------------------------------
+
         const logrosActuales = getLogrosDesbloqueados();
         setVisitado(logrosActuales.hitosVisitados.includes(`${rutaId}/${hitoId}`));
 
-        // 3. Buscar otros hitos de la misma ruta para mostrarlos al final
         const q = query(collection(db, 'hitos'), where("rutaId", "==", rutaId));
         const querySnapshot = await getDocs(q);
         const todosLosHitos = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         
-        // Filtrar el hito actual para que no se muestre a sí mismo
         setOtrosHitos(todosLosHitos.filter(h => h.id !== hitoId));
 
       } catch (err) {
@@ -88,7 +88,6 @@ const PaginaHito = () => {
 
       <div style={{ maxWidth: '800px', margin: '0 auto', padding: '2rem' }}>
         
-        {/* Ficha del Hito */}
         <div style={{ backgroundColor: '#1a1a1a', border: '1px solid #333', borderRadius: '12px', overflow: 'hidden', marginBottom: '2rem' }}>
           {hito.contenidoImagenUrl ? (
             <img src={hito.contenidoImagenUrl} alt={hito.nombre} style={{ width: '100%', height: '300px', objectFit: 'cover' }} />
@@ -108,20 +107,61 @@ const PaginaHito = () => {
               {hito.descripcion || hito.contenidoTexto || "Sin descripción disponible."}
             </p>
 
-            {/* Audioguía del hito */}
             {hito.contenidoAudioUrl && (
               <div style={{ marginBottom: '1.5rem', padding: '1rem', backgroundColor: '#252525', borderRadius: '8px' }}>
                 <p style={{ fontWeight: 'bold', color: '#b8860b', marginBottom: '0.5rem' }}>🎧 Audioguía del lugar</p>
                 <audio controls src={hito.contenidoAudioUrl} style={{ width: '100%' }}>
                   Tu navegador no soporta el elemento de audio.
                 </audio>
-                <p style={{ color: '#aaa', fontSize: '0.85rem', marginTop: '0.5rem' }}>
-                  (Alternativa textual: {hito.descripcion || hito.nombre})
-                </p>
               </div>
             )}
 
-            {/* Botón para marcar como visitado */}
+            {/* ========================================== */}
+            {/* BLOQUE DE RESEÑA E INFO LOGÍSTICA          */}
+            {/* ========================================== */}
+            <div style={{ marginBottom: '2rem' }}>
+              
+              {hito.resenaHistorica && (
+                <div style={{ marginBottom: '1.5rem' }}>
+                  <h3 style={{ color: '#6b8e23', fontSize: '1.1rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    📖 Reseña Histórica
+                  </h3>
+                  <p style={{ color: '#bbb', lineHeight: '1.6', fontSize: '0.95rem', textAlign: 'justify', margin: 0 }}>
+                    {hito.resenaHistorica}
+                  </p>
+                </div>
+              )}
+
+              {(hito.tiempoValparaiso || hito.tiempoSantiago) && (
+                <div>
+                  <h3 style={{ color: '#6b8e23', fontSize: '1.1rem', marginBottom: '0.8rem' }}>
+                    🚗 ¿Cómo llegar?
+                  </h3>
+                  
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+                    
+                    <div style={{ backgroundColor: '#252525', padding: '1rem', borderRadius: '8px', border: '1px solid #444' }}>
+                      <h4 style={{ color: '#fff', fontSize: '0.95rem', margin: '0 0 0.5rem 0' }}>Desde Valparaíso</h4>
+                      <p style={{ color: '#888', fontSize: '0.8rem', margin: '0 0 0.5rem 0' }}>Distancia: {hito.distanciaValparaiso || 'No especificada'}</p>
+                      <p style={{ color: '#ccc', fontSize: '0.9rem', margin: 0, fontWeight: 'bold' }}>
+                        ⏱️ {hito.tiempoValparaiso || 'No especificado'}
+                      </p>
+                    </div>
+                    
+                    <div style={{ backgroundColor: '#252525', padding: '1rem', borderRadius: '8px', border: '1px solid #444' }}>
+                      <h4 style={{ color: '#fff', fontSize: '0.95rem', margin: '0 0 0.5rem 0' }}>Desde Santiago</h4>
+                      <p style={{ color: '#888', fontSize: '0.8rem', margin: '0 0 0.5rem 0' }}>Distancia: {hito.distanciaSantiago || 'No especificada'}</p>
+                      <p style={{ color: '#ccc', fontSize: '0.9rem', margin: 0, fontWeight: 'bold' }}>
+                        ⏱️ {hito.tiempoSantiago || 'No especificado'}
+                      </p>
+                    </div>
+
+                  </div>
+                </div>
+              )}
+            </div>
+            {/* ========================================== */}
+
             <div style={{ textAlign: 'center', marginTop: '1rem' }}>
               <button
                 onClick={handleMarcarVisitado}
@@ -134,7 +174,8 @@ const PaginaHito = () => {
                   borderRadius: '8px',
                   cursor: visitado ? 'not-allowed' : 'pointer',
                   fontSize: '1rem',
-                  fontWeight: 'bold'
+                  fontWeight: 'bold',
+                  transition: 'background-color 0.2s'
                 }}
               >
                 {visitado ? '✓ Hito ya visitado' : '📍 Marcar como visitado'}
@@ -143,7 +184,6 @@ const PaginaHito = () => {
           </div>
         </div>
 
-        {/* Otros hitos de la ruta */}
         {otrosHitos.length > 0 && (
           <div style={{ marginTop: '3rem' }}>
             <h2 style={{ fontSize: '1.5rem', textAlign: 'center', color: '#6b8e23', marginBottom: '1.5rem' }}>Otros hitos de esta ruta</h2>
