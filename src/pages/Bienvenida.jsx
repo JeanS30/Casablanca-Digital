@@ -162,8 +162,7 @@ const Bienvenida = () => {
           <Chip icono="🌊" texto="Borde Costero" />
           <Chip icono="🍇" texto="Enoturismo" />
           <Chip icono="🏛️" texto="Patrimonio" />
-          <Chip icono="⛪" texto="Fe y Tradición" />
-        </div>
+          </div>
       </section>
 
       <footer

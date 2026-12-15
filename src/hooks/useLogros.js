@@ -13,19 +13,22 @@ export const getLogrosDesbloqueados = () => {
   }
 };
 
-// Marca un hito como visitado y retorna si se desbloqueó un logro nuevo
+// Marca un hito como visitado y verifica si se completó la ruta
 export const marcarHitoVisitado = (rutaId, hitoId, logroIdRuta, totalHitosRuta) => {
   const estado = getLogrosDesbloqueados();
   const claveHito = `${rutaId}/${hitoId}`;
 
+  // 1. Agregar el hito si no está
   if (!estado.hitosVisitados.includes(claveHito)) {
     estado.hitosVisitados.push(claveHito);
   }
 
-  // Contar cuántos hitos de esta ruta se han visitado
-  const hitosDeLaRuta = estado.hitosVisitados.filter(h => h.startsWith(`${rutaId}/`));
+  // 2. Contar cuántos hitos de esta ruta se han visitado (usando includes para evitar errores)
+  const hitosDeLaRuta = estado.hitosVisitados.filter(h => h.includes(rutaId));
 
   let logroNuevo = null;
+  
+  // 3. Si se completaron todos los hitos y no tiene el logro, se lo damos
   if (
     logroIdRuta &&
     !estado.logros.includes(logroIdRuta) &&
@@ -35,6 +38,7 @@ export const marcarHitoVisitado = (rutaId, hitoId, logroIdRuta, totalHitosRuta) 
     logroNuevo = logroIdRuta;
   }
 
+  // 4. Guardar en localStorage
   localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
 
   return {

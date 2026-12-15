@@ -1,0 +1,18 @@
+{
+  "name": "casablanca-sql-fn",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@google-cloud/functions-framework": "^5.0.5",
+    "cors": "^2.8.6",
+    "pg": "^8.23.1"
+  }
+}

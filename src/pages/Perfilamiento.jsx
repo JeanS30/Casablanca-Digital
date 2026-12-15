@@ -5,6 +5,24 @@ import { db } from '../services/firebase';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 
+const TEXT_ONLY_FIELDS = new Set(['nacionalidad', 'motivacion']);
+
+// Permite únicamente letras (con tildes/ñ) y espacios simples
+const sanitizeOnlyLetters = (value) =>
+  value
+    .replace(/[^A-Za-zÁÉÍÓÚÜáéíóúüÑñ\s]/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trimStart();
+
+// Valida longitud mínima, presencia de vocales y bloquea repeticiones sin sentido (ej. "aaaa")
+const isValidText = (value, minLen = 3) => {
+  const clean = value.trim();
+  if (clean.length < minLen) return false;
+  if (!/[aeiouáéíóúü]/i.test(clean)) return false;
+  if (/(.)\1{3,}/i.test(clean)) return false;
+  return true;
+};
+
 const Perfilamiento = () => {
   const [formData, setFormData] = useState({
     nacionalidad: '',
@@ -18,7 +36,10 @@ const Perfilamiento = () => {
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    const cleanValue = TEXT_ONLY_FIELDS.has(name) ? sanitizeOnlyLetters(value) : value;
+
+    setFormData((prev) => ({ ...prev, [name]: cleanValue }));
     if (errorMsg) setErrorMsg('');
   };
 
@@ -26,8 +47,21 @@ const Perfilamiento = () => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!formData.nacionalidad.trim() || !formData.rangoEtario || !formData.genero) {
+    const cleanNacionalidad = formData.nacionalidad.trim();
+    const cleanMotivacion = formData.motivacion.trim();
+
+    if (!cleanNacionalidad || !formData.rangoEtario || !formData.genero) {
       setErrorMsg('Por favor, completa todos los campos obligatorios marcados con (*).');
+      return;
+    }
+
+    if (!isValidText(cleanNacionalidad, 3)) {
+      setErrorMsg('Ingresa una nacionalidad válida (solo letras, mínimo 3 caracteres).');
+      return;
+    }
+
+    if (cleanMotivacion !== '' && !isValidText(cleanMotivacion, 4)) {
+      setErrorMsg('La motivación de viaje debe contener solo letras y ser legible.');
       return;
     }
 
@@ -39,10 +73,10 @@ const Perfilamiento = () => {
     setEnviando(true);
     try {
       const payload = {
-        nacionalidad: formData.nacionalidad.trim(),
+        nacionalidad: cleanNacionalidad,
         rangoEtario: formData.rangoEtario,
         genero: formData.genero,
-        motivacion: formData.motivacion.trim()
+        motivacion: cleanMotivacion || 'No especificada'
       };
 
       // 1. Registro en base de datos NoSQL (Cloud Firestore)
@@ -148,9 +182,11 @@ const Perfilamiento = () => {
               value={formData.nacionalidad}
               placeholder="Ej. Chilena, Argentina, Brasileña..."
               onChange={handleChange}
+              maxLength={50}
               required
               style={inputStyle}
             />
+            <small style={helperStyle}>Solo letras y espacios (sin números ni símbolos).</small>
           </div>
 
           <div>
@@ -205,8 +241,10 @@ const Perfilamiento = () => {
               value={formData.motivacion}
               placeholder="Ej. Enoturismo, patrimonio, gastronomía, descanso..."
               onChange={handleChange}
+              maxLength={200}
               style={inputStyle}
             />
+            <small style={helperStyle}>Solo letras y espacios (opcional).</small>
           </div>
 
           <label
@@ -308,6 +346,13 @@ const labelStyle = {
   fontSize: '0.92rem',
   fontWeight: '600',
   color: '#f3f4f6'
+};
+
+const helperStyle = {
+  display: 'block',
+  marginTop: '0.35rem',
+  fontSize: '0.78rem',
+  color: '#9ca3af'
 };
 
 const inputStyle = {
