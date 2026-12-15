@@ -1,83 +1,70 @@
-# 🍷 Casablanca Digital
+🍷 Casablanca Digital
+Plataforma de turismo del Valle de Casablanca · Proyecto Integrado (TIHV43) · INACAP Valparaíso · 2026
 
-**Plataforma de turismo del Valle de Casablanca · Proyecto Integrado (TIHV43) · INACAP Valparaíso · 2026**
+🌐 Aplicación desplegada: https://casablanca-digital.web.app
 
-🌐 **Aplicación desplegada:** [https://casablanca-digital.web.app](https://casablanca-digital.web.app)
+Sitio web responsivo (mobile-first) que convierte el celular del visitante en una guía turística: vitrina de atractivos, rutas autoguiadas con audioguías, mapa interactivo con trazado de rutas, logros simbólicos, postales digitales descargables y una encuesta voluntaria para la Oficina de Turismo de la Ilustre Municipalidad de Casablanca. El turista no necesita crear cuenta.
 
-Sitio web responsivo (*mobile-first*) que convierte el celular del visitante en una guía turística: vitrina de atractivos, rutas autoguiadas con audioguías, mapa interactivo con trazado de rutas, logros simbólicos, postales digitales descargables y una encuesta voluntaria para la Oficina de Turismo de la Ilustre Municipalidad de Casablanca. **El turista no necesita crear cuenta.**
+📋 Contexto
+El Valle de Casablanca es un referente del enoturismo, pero el flujo de visitantes se concentra en las viñas privadas y deja fuera el casco histórico y las localidades rurales. Casablanca Digital busca visibilizar ese patrimonio, facilitar recorridos autoguiados sin depender de guías presenciales y entregar a la Municipalidad datos anónimos para apoyar la toma de decisiones.
 
----
+✨ Funcionalidades (MVP)
+Historia	Descripción	Responsable
+US-01 Vitrina	Atractivos, rutas y datos curiosos sin registro; carga menor a 3 s en 4G; responsivo desde 360 px	Gabriel
+US-02 Mapa	Mapa interactivo con Leaflet, OpenStreetMap, vista Satélite, buscador, filtros, GPS y trazado de rutas (OSRM + Google Maps) sobre 11 puntos físicos clave (agrupando las salas del MAACas en su acceso principal)	Andrés / Jean
+US-03 Rutas QR	3 rutas autoguiadas y 15 hitos con validación presencial por cámara QR (html5-qrcode), Modo Demostración en escritorio, audioguía por voz (es-CL), duración/modalidad por ruta y modal de felicitación al completar el 100%	Andrés / Jean
+US-04 Encuesta voluntaria	4 campos anónimos (nacionalidad, rango etario, género y motivación) con sanitización en tiempo real (solo letras) y persistencia híbrida Firestore + PostgreSQL	Gabriel / Jean
+US-05 Avatar	Selector de 15 avatares en WebP guardados en el dispositivo sin inicio de sesión	Gabriel
+US-06 Logros	Insignias simbólicas, progreso por ruta, niveles y postales digitales descargables	Jean
+El progreso, los logros y el avatar se almacenan localmente en el dispositivo (localStorage).
 
-## 📋 Contexto
+🗺️ Rutas y Hitos (MVP)
+El proyecto cuenta con 3 rutas autoguiadas y 15 hitos (5 por ruta):
 
-El Valle de Casablanca es un referente del enoturismo, pero el flujo de visitantes se concentra en las viñas privadas y deja fuera el casco histórico y las localidades rurales. **Casablanca Digital** busca visibilizar ese patrimonio, facilitar recorridos autoguiados sin depender de guías presenciales y entregar a la Municipalidad datos anónimos para apoyar la toma de decisiones.
+Ruta del Casco Histórico (casco-historico) · 45 min aprox. · Apto para caminar:
+Centro Cultural, Compañía de Bomberos, Municipalidad de Casablanca, Parroquia Santa Bárbara y Plaza de Armas.
 
----
+Ruta de Localidades Rurales y Borde Costero (localidades-rurales) · 3 a 4 horas aprox. · Requiere vehículo:
+Caleta de Pescadores de Quintay, Ex Ballenera de Quintay, Playa Grande de Quintay, Santuario Lo Vásquez y Viña Casas del Bosque.
 
-## ✨ Funcionalidades (MVP)
+Ruta del Museo de Casablanca (museo-casablanca) · 45 min aprox. · Apto para caminar:
+5 estaciones interiores del Museo Arqueológico y Antropológico de Casablanca (maacas-hito-1 a maacas-hito-5), desde Acceso MAACas y Paleontología hasta Memoria Local y Biogeografía.
 
-| Historia | Descripción | Responsable |
-| :--- | :--- | :--- |
-| **US-01 Vitrina** | Atractivos, rutas y datos curiosos sin registro; carga menor a 3 s en 4G; responsivo desde 360 px | Gabriel |
-| **US-02 Mapa** | Mapa interactivo estilo Google Maps con Leaflet, OpenStreetMap, vista Satélite, buscador, filtros, GPS y trazado de rutas (OSRM + Google Maps) | Andrés / Jean |
-| **US-03 Rutas QR** | 3 rutas autoguiadas y 15 hitos con validación presencial por cámara QR (`html5-qrcode`), Modo Demostración en escritorio y audioguía por voz (`es-CL`) | Andrés / Jean |
-| **US-04 Encuesta voluntaria** | 4 campos anónimos (nacionalidad, rango etario, género y motivación) con sanitización en tiempo real (solo letras) y persistencia híbrida Firestore + PostgreSQL | Gabriel / Jean |
-| **US-05 Avatar** | Selector de 15 avatares en WebP guardados en el dispositivo sin inicio de sesión | Gabriel |
-| **US-06 Logros** | Insignias simbólicas, progreso por ruta, niveles y postales digitales descargables | Jean |
+🎮 Gamificación y Postales Digitales
+Insignias: 3 insignias simbólicas (una por cada ruta completada), con modal de felicitación inmediato al desbloquear el 5.º hito de una ruta.
 
-> El progreso, los logros y el avatar se almacenan localmente en el dispositivo (`localStorage`).
+Postales Digitales: Al completar cada ruta se desbloquea una postal ilustrada descargable. Al completar los 15 hitos se desbloquea la Postal Maestra del Valle de Casablanca.
 
----
+Niveles: Nivel máximo 4 (nivel 1 base + 3 rutas completadas).
 
-## 🗺️ Rutas y Hitos (MVP)
+🧭 Rutas de la aplicación
+URL	Pantalla
+/	Bienvenida
+/rutas	Vitrina (atractivos, rutas autoguiadas y datos curiosos)
+/ruta/:rutaId	Ruta autoguiada (introducción con audio, duración/modalidad y lista de 5 hitos)
+/hito/:rutaId/:hitoId	Ficha de hito (validación QR / Modo Demostración, foto, reseña histórica, audioguía, referencias de viaje, modal de ruta completada y otros hitos)
+/mapa	Mapa interactivo (11 puntos físicos, buscador, filtros, GPS, trazado OSRM, vista Satélite y acceso a Google Maps)
+/mis-logros	Logros, avatar, progreso por ruta y postales descargables
+/perfilamiento	Encuesta voluntaria y anónima
+🛠️ Stack Tecnológico
+Frontend: React 19, Vite, React Router, Leaflet, React-Leaflet, html5-qrcode, Web Speech API (es-CL).
 
-El proyecto cuenta con **3 rutas autoguiadas y 15 hitos (5 por ruta)**:
+Mapas y Ruteo: OpenStreetMap, Esri World Imagery (satélite), OSRM (cálculo de rutas en auto y caminando) y enlaces directos a Google Maps.
 
-- **Ruta del Casco Histórico (`casco-historico`):** Centro Cultural, Mercado Municipal, Museo Arqueológico (MAACas), Parroquia Santa Bárbara, Plaza de Armas.
-- **Ruta de Localidades Rurales y Borde Costero (`localidades-rurales`):** Caleta de Pescadores de Quintay, Playa Grande de Quintay, Puro Caballo, Santuario Lo Vásquez, Viña Casas del Bosque.
-- **Ruta del Museo de Casablanca (`museo-casablanca`):** Entrada Museo, Sala de Patrimonio Inmaterial, Sala de Arqueología, Sala de la Ballenera, Tienda del Museo.
+Datos NoSQL: Firebase SDK y Cloud Firestore (atractivos, rutas, hitos, logros, encuestas).
 
----
+Datos SQL: PostgreSQL 18 en Google Cloud SQL (base de datos casablanca_encuestas, normalizada en 3FN: cat_genero, cat_rango_etario, encuestas_visitantes).
 
-## 🎮 Gamificación y Postales Digitales
+Backend sin servidor: Google Cloud Functions / Cloud Run (Node.js 22) para guardarEncuestaSQL.
 
-- **Insignias:** 3 insignias simbólicas (una por cada ruta completada).
-- **Postales Digitales:** Al completar cada ruta se desbloquea una postal ilustrada descargable. Al completar los 15 hitos se desbloquea la **Postal Maestra del Valle de Casablanca**.
-- **Niveles:** Nivel máximo 4 (nivel 1 base + 3 rutas completadas).
+Calidad y Seguridad: oxlint (npm run lint), Lighthouse (Accesibilidad 100), WCAG 2.2 AA, OWASP Top 10 y firestore.rules con denegación por defecto.
 
----
+Metodología: Scrum (sprints de dos semanas) apoyado con tablero Kanban.
 
-## 🧭 Rutas de la aplicación
+⚙️ Instalación y uso
+Requisitos: Node.js 18 o superior y npm.
 
-| URL | Pantalla |
-| :--- | :--- |
-| `/` | Bienvenida |
-| `/rutas` | Vitrina (atractivos, rutas autoguiadas y datos curiosos) |
-| `/ruta/:rutaId` | Ruta autoguiada (introducción con audio y lista de 5 hitos) |
-| `/hito/:rutaId/:hitoId` | Ficha de hito (validación QR / Modo Demostración, foto, reseña histórica, audioguía, referencias de viaje y otros hitos) |
-| `/mapa` | Mapa interactivo (buscador, filtros, GPS, trazado OSRM, vista Satélite y acceso a Google Maps) |
-| `/mis-logros` | Logros, avatar, progreso por ruta y postales descargables |
-| `/perfilamiento` | Encuesta voluntaria y anónima |
-
----
-
-## 🛠️ Stack Tecnológico
-
-- **Frontend:** React 19, Vite, React Router, Leaflet, React-Leaflet, `html5-qrcode`, Web Speech API (`es-CL`).
-- **Mapas y Ruteo:** OpenStreetMap, Esri World Imagery (satélite), OSRM (cálculo de rutas en auto y caminando) y enlaces directos a Google Maps.
-- **Datos NoSQL:** Firebase SDK y Cloud Firestore (`atractivos`, `rutas`, `hitos`, `logros`, `encuestas`).
-- **Datos SQL:** PostgreSQL 18 en Google Cloud SQL (base de datos `casablanca_encuestas`, normalizada en 3FN: `cat_genero`, `cat_rango_etario`, `encuestas_visitantes`).
-- **Backend Serverless:** Google Cloud Functions / Cloud Run (Node.js 22) para `guardarEncuestaSQL`.
-- **Calidad y Seguridad:** `oxlint` (`npm run lint`), Lighthouse (Accesibilidad 100), WCAG 2.2 AA, OWASP Top 10 y `firestore.rules` con denegación por defecto.
-- **Metodología:** Scrum (sprints de dos semanas) apoyado con tablero Kanban.
-
----
-
-## ⚙️ Instalación y uso
-
-**Requisitos:** Node.js 18 o superior y npm.
-
-```bash
+bash
 git clone https://github.com/JeanS30/Casablanca-Digital.git
 cd Casablanca-Digital
 npm install
@@ -100,7 +87,7 @@ firebase deploy --only firestore:rules,hosting	Publica reglas de seguridad y fro
 Para medir rendimiento utiliza siempre npm run build + npm run preview. El modo dev sirve los módulos sin empaquetar y entrega cifras mayores a las reales.
 
 📁 Estructura del proyecto
-plaintext
+text
 ├── index.html                  lang="es" translate="no" + meta notranslate
 ├── firestore.rules             Reglas de seguridad con denegación por defecto y regex
 ├── public/
@@ -123,7 +110,7 @@ plaintext
     └── services/               firebase.js, avatar.js
 Directorio backend serverless:
 
-plaintext
+text
 casablanca-sql-fn/
 ├── index.js                    Cloud Function guardarEncuestaSQL
 ├── package.json
@@ -214,8 +201,3 @@ Jean Sobarzo	Backend, seguridad, Firebase, PostgreSQL, mapa interactivo, gamific
 Docente: Jocelyn Oriana González Cortés
 Asignatura: Proyecto Integrado — Analista Programador
 Institución: INACAP Valparaíso, 2026
-
-<div align="center">
-🍷 Casablanca Digital · Valle de Casablanca, Chile · 2026
-
-</div> ```
